@@ -1,5 +1,10 @@
 # Changelog
 
+
+## 0.2.4 - 2026-12-20
+
+- Add v2 modules, tests and main-entry wiring.
+
 ## 0.2.3 (2026-11-03)
 - Require Node >=24.9.0 to match DeepSeek Harness 0.2.2-alpha.3.
 

@@ -78,7 +78,7 @@ The package name and the command name differ: the npm package is `dsh-plugin-rea
 
    ```text
    $ dsh-ready ./my-plugin
-   dsh-ready 0.2.3
+   dsh-ready 0.2.4
    target: /path/to/my-plugin
    R1 PASS package.json exists and is valid JSON
    ...
