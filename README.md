@@ -7,6 +7,8 @@
 
 # dsh-plugin-ready
 
+> **工具链收敛提示**：本工具能力已并入统一开发 CLI **`dsh-dev`**（`PerryLink/dsh-dev`）。新项目推荐直接使用 `npx dsh-dev preflight`；本仓库保留为历史兼容入口（不执行 `npm unpublish`）。
+
 **装插件之前先验包：一条命令扫完 package.json 的静态入口面，给出人读或机读的 pass / fail 报告。**
 
 `dsh-ready` 是给 DeepSeek Harness 插件作者用的零依赖 CLI——查元数据、入口、`dsh.bundle` 与 patch、`dsh.client`、`engines`、`manifestVersion`、README/LICENSE 和禁用字段；它不安装插件，也不启动宿主。
