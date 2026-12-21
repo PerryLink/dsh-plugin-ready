@@ -4,8 +4,9 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 
-const BIN = new URL('../bin/dsh-ready.js', import.meta.url).pathname
+const BIN = fileURLToPath(new URL('../bin/dsh-ready.js', import.meta.url))
 const NODE_DIR = path.dirname(process.execPath)
 
 function pkg() {
