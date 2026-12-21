@@ -7,7 +7,7 @@
 
 # dsh-plugin-ready
 
-> **工具链收敛提示**：本工具能力已并入统一开发 CLI **`dsh-dev`**（`PerryLink/dsh-dev`）。新项目推荐直接使用 `npx dsh-dev preflight`；本仓库保留为历史兼容入口（不执行 `npm unpublish`）。
+> **工具链收敛提示**：本工具能力正在向统一开发 CLI **`dshdev`**（`PerryLink/dshdev`）迁移；目标命令为 `npx dshdev preflight`（当前已可用）。本仓库保留为历史兼容入口（不执行 `npm unpublish`）。
 
 **装插件之前先验包：一条命令扫完 package.json 的静态入口面，给出人读或机读的 pass / fail 报告。**
 
