@@ -35,6 +35,10 @@ npx dsh-plugin-ready .
 
 <sub>Community tool, not affiliated with DeepSeek. Canonical repository: <https://github.com/PerryLink/dsh-plugin-ready> (Gitee is a mirror). No score, ranking, certification, or endorsement.</sub>
 
+<!-- automd:npm-downloads -->
+> npm total downloads: **2,433** (2026-11-02 to 2026-12-21, [official API](https://api.npmjs.org/downloads/point/2026-11-02:2026-12-21/dsh-plugin-ready); raw npm count incl. CI/mirrors/bots)
+<!-- /automd:npm-downloads -->
+
 ## What it is
 
 `dsh-ready` breaks the question "will the host recognize this plugin package?" into 18 static checks against the target directory's `package.json`, patch file, and README/LICENSE. By default it only reports and never edits anything. Add `--json` for a machine-readable report with `schema`, `checks`, and `notClaimed`; add `--strict` to turn warnings into failures, which makes it usable as a CI gate.

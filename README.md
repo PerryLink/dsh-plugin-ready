@@ -37,6 +37,10 @@ npx dsh-plugin-ready .
 
 <sub>社区工具，与 DeepSeek 官方无关。唯一仓库：<https://github.com/PerryLink/dsh-plugin-ready>（Gitee 为镜像）。不评分、不排名、不构成认证或背书。</sub>
 
+<!-- automd:npm-downloads -->
+> npm 累计下载量：**2,433**（2026-11-02 至 2026-12-21，[官方 API 核验](https://api.npmjs.org/downloads/point/2026-11-02:2026-12-21/dsh-plugin-ready)；npm 官方口径，含 CI/镜像/爬虫）
+<!-- /automd:npm-downloads -->
+
 ## 它是什么
 
 `dsh-ready` 把「这个插件包能不能被宿主认出来」拆成 18 项静态检查，对着目标目录的 `package.json`、patch 文件与 README/LICENSE 逐条判 pass / warn / fail。默认只汇报、不改任何文件；加 `--json` 得到带 `schema`、`checks`、`notClaimed` 的机读报告，加 `--strict` 让警告也变成失败，适合放进 CI。
