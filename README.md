@@ -84,7 +84,7 @@ npx dsh-plugin-ready .
 
    ```text
    $ dsh-ready ./my-plugin
-   dsh-ready 0.2.6
+   dsh-ready 0.2.7
    target: /path/to/my-plugin
    R1 PASS package.json exists and is valid JSON
    ...
