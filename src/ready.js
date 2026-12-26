@@ -148,6 +148,112 @@ export function check(dir) {
     add(checks, 'R17', 'warn', 'dsh.standards claims a status; dsh-ready does not verify it')
   }
 
+  // R19: Zero-friction install redline — no preinstall/install/postinstall scripts
+  const lifecycleScripts = ['preinstall', 'install', 'postinstall'].filter(k => typeof pkg.scripts?.[k] === 'string' && pkg.scripts[k].trim())
+  if (lifecycleScripts.length > 0) {
+    add(checks, 'R19', 'fail', `install lifecycle script(s) present (${lifecycleScripts.join(', ')}); plugins must not download deps or run hooks at install time`)
+  } else {
+    add(checks, 'R19', 'pass', 'no preinstall/install/postinstall lifecycle scripts')
+  }
+
+  // R20: Dual lockfile hygiene (package-lock.json + pnpm-lock.yaml)
+  const hasNpmLock = fs.existsSync(path.join(target, 'package-lock.json'))
+  const hasPnpmLock = fs.existsSync(path.join(target, 'pnpm-lock.yaml'))
+  if (hasNpmLock && hasPnpmLock) {
+    add(checks, 'R20', 'warn', 'both package-lock.json and pnpm-lock.yaml exist; keep a single lockfile to avoid resolver drift')
+  } else {
+    add(checks, 'R20', 'pass', 'no dual lockfile conflict')
+  }
+
+  // R21: README first-run prompt visibility & DSH compat band drift
+  const readmePath = path.join(target, 'README.md')
+  const readmeText = fs.existsSync(readmePath) ? fs.readFileSync(readmePath, 'utf8') : ''
+  const readmeTop80 = readmeText.split(/\r?\n/u).slice(0, 80).join('\n')
+  const r21Notes = []
+  const demoPrompt = pkg.dsh?.demo?.prompt
+  if (typeof demoPrompt === 'string' && demoPrompt.trim().length > 0 && readmeText) {
+    const snippet = demoPrompt.trim().slice(0, 14)
+    if (!readmeTop80.includes(snippet) && !/装完后第一句|Try this first|30 秒上手|First-run|首跑对话示例|在 DSH 会话中调用/u.test(readmeTop80)) {
+      r21Notes.push('dsh.demo.prompt is declared but README top 80 lines omit a copy-paste first-run prompt')
+    }
+  }
+  if (typeof engineRange === 'string' && /0\.4\./.test(engineRange) && readmeText) {
+    if (/\b0\.[12]\.\d+/.test(readmeTop80) && !/\b0\.[34]\./.test(readmeTop80)) {
+      r21Notes.push(`engines.dsh (${engineRange}) supports 0.4.x but README top 80 lines only cite 0.1.x/0.2.x`)
+    }
+  }
+  if (r21Notes.length > 0) add(checks, 'R21', 'warn', r21Notes.join('; '))
+  else add(checks, 'R21', 'pass', 'README top fold aligns with demo prompt and engines.dsh')
+
+  // R22: package.json#files coverage for skills/ and declared bundle patches
+  if (Array.isArray(pkg.files)) {
+    const missingFromFiles = []
+    if (fs.existsSync(path.join(target, 'skills'))) {
+      const hasSkills = pkg.files.some(f => typeof f === 'string' && (f === 'skills' || f === 'skills/' || f.startsWith('skills/')))
+      if (!hasSkills) missingFromFiles.push('skills/')
+    }
+    const rawPatch = pkg.dsh?.bundle?.patch
+    const patchList = Array.isArray(rawPatch) ? rawPatch : (typeof rawPatch === 'string' && rawPatch ? [rawPatch] : [])
+    for (const p of patchList) {
+      const norm = String(p).replace(/^\.\//, '')
+      const covered = pkg.files.some(f => typeof f === 'string' && (f.replace(/^\.\//, '') === norm || norm.startsWith(f.replace(/^\.\//, '').replace(/\/?$/, '/'))))
+      if (!covered) missingFromFiles.push(norm)
+    }
+    if (missingFromFiles.length > 0) {
+      add(checks, 'R22', 'warn', `package.json#files does not cover: ${missingFromFiles.join(', ')}`)
+    } else {
+      add(checks, 'R22', 'pass', 'package.json#files covers skills/ and bundle patches')
+    }
+  } else {
+    add(checks, 'R22', 'pass', 'package.json#files not restricted (all non-ignored files packaged)')
+  }
+
+  // R23: pnpm 11.x workspace config hygiene (onlyBuiltDependencies / minimumReleaseAge)
+  const hasPnpmWs = fs.existsSync(path.join(target, 'pnpm-workspace.yaml'))
+  const npmrcPath = path.join(target, '.npmrc')
+  const npmrcText = fs.existsSync(npmrcPath) ? fs.readFileSync(npmrcPath, 'utf8') : ''
+  const r23Notes = []
+  if (pkg.pnpm?.onlyBuiltDependencies && !hasPnpmWs) {
+    r23Notes.push('package.json#pnpm.onlyBuiltDependencies should be migrated to pnpm-workspace.yaml for pnpm 11.x')
+  }
+  if (/^\s*minimum-release-age\s*=/m.test(npmrcText) && !hasPnpmWs) {
+    r23Notes.push('.npmrc minimum-release-age should be migrated to minimumReleaseAge in pnpm-workspace.yaml for pnpm 11.x')
+  }
+  if (r23Notes.length > 0) add(checks, 'R23', 'warn', r23Notes.join('; '))
+  else add(checks, 'R23', 'pass', 'pnpm workspace config placement is clean')
+
+  // R24: dshWorkshop transactional suite manifest consistency (when declared)
+  if (pkg.dshWorkshop !== undefined) {
+    const ws = pkg.dshWorkshop
+    const wsProblems = []
+    if (!ws || typeof ws !== 'object') {
+      wsProblems.push('dshWorkshop must be an object')
+    } else {
+      if (ws.schemaVersion !== 1) wsProblems.push('schemaVersion should be 1')
+      if (ws.installMode !== 'transactional') wsProblems.push('installMode should be "transactional"')
+      if (ws.rollbackOnFailure !== true) wsProblems.push('rollbackOnFailure should be true')
+      if (!Array.isArray(ws.members) || ws.members.length === 0) wsProblems.push('members must be a non-empty array')
+    }
+    if (wsProblems.length > 0) add(checks, 'R24', 'warn', `dshWorkshop manifest incomplete: ${wsProblems.join('; ')}`)
+    else add(checks, 'R24', 'pass', `dshWorkshop v1 transactional manifest (${ws.members.length} members)`)
+  } else {
+    add(checks, 'R24', 'pass', 'dshWorkshop not declared (single plugin)')
+  }
+
+  // R25: .gitattributes LF line-ending hygiene for repos shipping sample/fixture data
+  const dataDirs = ['examples', 'fixtures', 'samples'].filter(d => fs.existsSync(path.join(target, d)))
+  if (dataDirs.length > 0) {
+    const gitattrPath = path.join(target, '.gitattributes')
+    const gitattrText = fs.existsSync(gitattrPath) ? fs.readFileSync(gitattrPath, 'utf8') : ''
+    if (!/eol=lf/i.test(gitattrText)) {
+      add(checks, 'R25', 'warn', `Repo ships ${dataDirs.join('/')} without .gitattributes eol=lf pinning (Windows CRLF gold-hash drift risk)`)
+    } else {
+      add(checks, 'R25', 'pass', '.gitattributes pins eol=lf for shipped fixtures/samples')
+    }
+  } else {
+    add(checks, 'R25', 'pass', 'no examples/fixtures/samples directories requiring .gitattributes LF pinning')
+  }
+
   return report(target, checks, pkg)
 }
 
@@ -175,13 +281,14 @@ function report(target, checks, pkg) {
 }
 
 export function runHost(dir) {
-  const which = process.platform === 'win32' ? 'where' : 'which'
+  const isWin = process.platform === 'win32'
+  const which = isWin ? 'where' : 'which'
   const probe = spawnSync(which, ['dsh-clinic'], { encoding: 'utf8', timeout: 3000 })
   if (probe.status !== 0) {
     return { status: 'blocked', reason: 'dsh-clinic is not installed; npm i -g dsh-clinic', command: null, groups: null }
   }
   const command = ['dsh-clinic', '--repo', dir, '--no-smoke', '--only', 'X', '--json', '-']
-  const run = spawnSync(command[0], command.slice(1), { encoding: 'utf8', timeout: 60_000 })
+  const run = spawnSync(command[0], command.slice(1), { encoding: 'utf8', timeout: 60_000, shell: isWin })
   let json = null
   try { json = JSON.parse(run.stdout) } catch {}
   const groups = json?.groups?.X ?? null

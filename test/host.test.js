@@ -26,18 +26,26 @@ function pkg() {
 
 function fakeClinic(result) {
   const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-clinic-bin-'))
-  const file = path.join(bin, 'dsh-clinic')
-  fs.writeFileSync(file, `#!/bin/sh\ncat <<'JSON'\n${JSON.stringify(result)}\nJSON\n`)
-  fs.chmodSync(file, 0o755)
+  if (process.platform === 'win32') {
+    const payload = path.join(bin, 'result.json')
+    fs.writeFileSync(payload, JSON.stringify(result), 'utf8')
+    const file = path.join(bin, 'dsh-clinic.cmd')
+    fs.writeFileSync(file, `@echo off\r\ntype "${payload}"\r\n`, 'utf8')
+  } else {
+    const file = path.join(bin, 'dsh-clinic')
+    fs.writeFileSync(file, `#!/bin/sh\ncat <<'JSON'\n${JSON.stringify(result)}\nJSON\n`)
+    fs.chmodSync(file, 0o755)
+  }
   return bin
 }
 
 test('--host reports pass from a clinic X result', () => {
   const dir = pkg()
   const bin = fakeClinic({ groups: { X: { total: 5, ran: 5, pass: 5, warn: 0, fail: 0, skipped: 0 } } })
+  const winSys = process.platform === 'win32' ? [path.join(process.env.SystemRoot || 'C:\\Windows', 'System32')] : ['/usr/bin', '/bin']
   const out = spawnSync(process.execPath, [BIN, dir, '--host', '--json'], {
     encoding: 'utf8',
-    env: { ...process.env, PATH: `${bin}:${NODE_DIR}:/usr/bin:/bin` },
+    env: { ...process.env, PATH: [bin, NODE_DIR, ...winSys].join(path.delimiter) },
   })
   assert.equal(out.status, 0, out.stderr)
   const json = JSON.parse(out.stdout)
@@ -46,9 +54,10 @@ test('--host reports pass from a clinic X result', () => {
 
 test('--host is blocked when clinic is unavailable', () => {
   const dir = pkg()
+  const winSys = process.platform === 'win32' ? [path.join(process.env.SystemRoot || 'C:\\Windows', 'System32')] : ['/usr/bin', '/bin']
   const out = spawnSync(process.execPath, [BIN, dir, '--host', '--json'], {
     encoding: 'utf8',
-    env: { ...process.env, PATH: `${NODE_DIR}:/usr/bin:/bin` },
+    env: { ...process.env, PATH: [NODE_DIR, ...winSys].join(path.delimiter) },
   })
   assert.equal(out.status, 3)
   const json = JSON.parse(out.stdout)

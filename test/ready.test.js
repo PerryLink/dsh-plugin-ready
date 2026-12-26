@@ -78,3 +78,51 @@ test('--strict turns a warning into exit 2', () => {
   const out = spawnSync(process.execPath, [BIN, dir, '--strict'], { encoding: 'utf8' })
   assert.equal(out.status, 2)
 })
+
+test('R19 fails when postinstall lifecycle script is present', () => {
+  const dir = fixture()
+  const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'))
+  pkg.scripts = { postinstall: 'node setup.js' }
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify(pkg, null, 2))
+  const out = spawnSync(process.execPath, [BIN, dir, '--json'], { encoding: 'utf8' })
+  assert.equal(out.status, 2)
+  const json = JSON.parse(out.stdout)
+  assert.ok(json.static.checks.some(c => c.id === 'R19' && c.status === 'fail'))
+})
+
+test('R20-R23 warn on dual lockfile, README drift, missing skills in files, and legacy pnpm config', () => {
+  const dir = fixture()
+  const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'))
+  pkg.engines.dsh = '>=0.3.0-rc.4 <0.5.0-0 || >=0.4.0-alpha.1 <0.5.0-0'
+  pkg.dsh.demo = { prompt: '请用内置样例跑一次核查并输出差异表' }
+  pkg.files = ['index.js', 'cordis.patch.yml']
+  pkg.pnpm = { onlyBuiltDependencies: ['esbuild'] }
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify(pkg, null, 2))
+  fs.writeFileSync(path.join(dir, 'package-lock.json'), '{}\n')
+  fs.writeFileSync(path.join(dir, 'pnpm-lock.yaml'), 'lockfileVersion: 9.0\n')
+  fs.mkdirSync(path.join(dir, 'skills', 'demo'), { recursive: true })
+  fs.writeFileSync(path.join(dir, 'skills', 'demo', 'SKILL.md'), '# demo\n')
+  fs.writeFileSync(path.join(dir, 'README.md'), '# demo\n\nRequires DSH 0.2.2.\n')
+
+  const out = spawnSync(process.execPath, [BIN, dir, '--json'], { encoding: 'utf8' })
+  assert.equal(out.status, 0, out.stderr)
+  const json = JSON.parse(out.stdout)
+  for (const id of ['R20', 'R21', 'R22', 'R23']) {
+    assert.equal(json.static.checks.find(c => c.id === id)?.status, 'warn', `expected ${id} warn`)
+  }
+})
+
+test('R24-R25 warn on incomplete dshWorkshop manifest and missing .gitattributes LF pinning for examples/', () => {
+  const dir = fixture()
+  const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'))
+  pkg.dshWorkshop = { schemaVersion: 2, members: [] }
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify(pkg, null, 2))
+  fs.mkdirSync(path.join(dir, 'examples'), { recursive: true })
+  fs.writeFileSync(path.join(dir, 'examples', 'sample.csv'), 'a,b\n1,2\n')
+
+  const out = spawnSync(process.execPath, [BIN, dir, '--json'], { encoding: 'utf8' })
+  assert.equal(out.status, 0, out.stderr)
+  const json = JSON.parse(out.stdout)
+  assert.equal(json.static.checks.find(c => c.id === 'R24')?.status, 'warn')
+  assert.equal(json.static.checks.find(c => c.id === 'R25')?.status, 'warn')
+})
