@@ -126,3 +126,20 @@ test('R24-R25 warn on incomplete dshWorkshop manifest and missing .gitattributes
   assert.equal(json.static.checks.find(c => c.id === 'R24')?.status, 'warn')
   assert.equal(json.static.checks.find(c => c.id === 'R25')?.status, 'warn')
 })
+
+test('R26 warns on DSH 0.4.0-rc.1 breaking-API regressions', () => {
+  const dir = fixture()
+  fs.mkdirSync(path.join(dir, 'src'), { recursive: true })
+  fs.writeFileSync(
+    path.join(dir, 'src', 'index.ts'),
+    "declare module '@deepseek-ai/dsh-llm' { interface MessageSourceMap { demo: {} } }\nexport const run = () => AgentLoop.create({})\n",
+  )
+
+  const out = spawnSync(process.execPath, [BIN, dir, '--json'], { encoding: 'utf8' })
+  assert.equal(out.status, 0, out.stderr)
+  const json = JSON.parse(out.stdout)
+  const r26 = json.static.checks.find(c => c.id === 'R26')
+  assert.equal(r26?.status, 'warn')
+  assert.match(r26?.detail ?? '', /@deepseek-ai\/dsh-llm\/types/)
+  assert.match(r26?.detail ?? '', /ctx\.agents\.create/)
+})

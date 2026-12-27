@@ -254,6 +254,46 @@ export function check(dir) {
     add(checks, 'R25', 'pass', 'no examples/fixtures/samples directories requiring .gitattributes LF pinning')
   }
 
+  // R26: DSH 0.4.0-rc.1 breaking-change hygiene (MessageSourceMap subpath & AgentLoop.create)
+  const r26Notes = []
+  const scanQueue = []
+  for (const rootEntry of ['index.js', 'index.mjs', 'index.ts']) {
+    const p = path.join(target, rootEntry)
+    if (fs.existsSync(p) && fs.statSync(p).isFile()) scanQueue.push(p)
+  }
+  const walkSrc = (dirPath, depth = 0) => {
+    if (depth > 4 || !fs.existsSync(dirPath)) return
+    for (const ent of fs.readdirSync(dirPath, { withFileTypes: true })) {
+      if (ent.name === 'node_modules' || ent.name === '.git' || ent.name === 'dist' || ent.name === 'lib') continue
+      const full = path.join(dirPath, ent.name)
+      if (ent.isDirectory()) walkSrc(full, depth + 1)
+      else if (/\.(?:ts|mts|js|mjs)$/u.test(ent.name)) scanQueue.push(full)
+    }
+  }
+  walkSrc(path.join(target, 'src'))
+  let legacyMsgSource = false
+  let legacyAgentLoopCreate = false
+  for (const file of scanQueue) {
+    let text = ''
+    try { text = fs.readFileSync(file, 'utf8') } catch { continue }
+    if (/declare\s+module\s+['"]@deepseek-ai\/dsh-llm['"]/u.test(text)
+      && /\bMessageSourceMap\b/u.test(text)
+      && !/declare\s+module\s+['"]@deepseek-ai\/dsh-llm\/types['"]/u.test(text)) {
+      legacyMsgSource = true
+    }
+    if (/\bAgentLoop\.create\s*\(/u.test(text)) {
+      legacyAgentLoopCreate = true
+    }
+  }
+  if (legacyMsgSource) {
+    r26Notes.push("MessageSourceMap augments '@deepseek-ai/dsh-llm' without '@deepseek-ai/dsh-llm/types' (moved in DSH 0.4.0-rc.1)")
+  }
+  if (legacyAgentLoopCreate) {
+    r26Notes.push('AgentLoop.create() was removed in DSH 0.4.0-alpha.2+; migrate to ctx.agents.create()')
+  }
+  if (r26Notes.length > 0) add(checks, 'R26', 'warn', r26Notes.join('; '))
+  else add(checks, 'R26', 'pass', 'no DSH 0.4.0-rc.1 breaking-API regressions detected')
+
   return report(target, checks, pkg)
 }
 
