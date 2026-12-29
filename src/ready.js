@@ -292,6 +292,18 @@ export function check(dir) {
     if (/\b(?:ChatSnapshot\.legacy|ChatSnapshotLegacy)\b/u.test(text)) {
       legacyChatSnapshot = true
     }
+    if (/\b(?:CordisError|INACTIVE_EFFECT)\b/u.test(text)) {
+      r26Notes.push('0.4.1-alpha.1 preview: CordisError/INACTIVE_EFFECT renamed to FiberError / NOT_LIVE / DISPOSED')
+    }
+    if (/\bisBailed\b/u.test(text)) {
+      r26Notes.push('0.4.1-alpha.1 preview: isBailed removed from @deepseek-ai/cordis (use !isNullable from @deepseek-ai/cosmokit)')
+    }
+    if (/(?<!clipboard)\.(?:writeText|writeBytes)\s*\([^,\n]+,[^,\n]+(?:\)|,\s*(?!\{)[^,\n)]+)/u.test(text)) {
+      r26Notes.push('0.4.1-alpha.1 preview: writeText/writeBytes require 3rd arg FsWriteOptions { createMode }')
+    }
+    if (/presets\/cordis\.patch\.yml/u.test(text)) {
+      r26Notes.push('0.4.1-alpha.1 preview: presets/cordis.patch.yml removed (use presets/ptc.patch.yml)')
+    }
   }
   const allDeps = { ...(pkg.dependencies || {}), ...(pkg.peerDependencies || {}), ...(pkg.devDependencies || {}) }
   if (Object.prototype.hasOwnProperty.call(allDeps, 'cordis')) {
@@ -309,8 +321,9 @@ export function check(dir) {
   if (legacyChatSnapshot) {
     r26Notes.push('ChatSnapshot.legacy was removed in DSH 0.4.0; migrate to current ChatSnapshot')
   }
-  if (r26Notes.length > 0) add(checks, 'R26', 'warn', r26Notes.join('; '))
-  else add(checks, 'R26', 'pass', 'no DSH 0.4.0-rc.1 breaking-API regressions detected')
+  const dedupR26 = [...new Set(r26Notes)]
+  if (dedupR26.length > 0) add(checks, 'R26', 'warn', dedupR26.join('; '))
+  else add(checks, 'R26', 'pass', 'no DSH 0.4.0-rc.1 / 0.4.1-alpha.1 breaking-API regressions detected')
 
   return report(target, checks, pkg)
 }
