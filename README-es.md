@@ -11,7 +11,7 @@
 
 `dsh-ready` es una CLI sin dependencias para autores de plugins de DeepSeek Harness. Revisa metadatos, punto de entrada, `dsh.bundle` y su patch, `dsh.client`, `engines`, `manifestVersion`, la presencia de README/LICENSE y los campos prohibidos. No instala el plugin ni arranca un host.
 
-[Instalación](#instalación-en-tres-pasos) · [Configuración](#configuración) · [FAQ](#faq) · [简体中文](README.md) · [English](README.en.md) · [Español](README.es.md) · [Português](README.pt.md) · [हिन्दी](README.hi.md)
+[Instalación](#instalación-en-tres-pasos) · [Configuración](#configuración) · [FAQ](#faq) · [简体中文](README.md) · [English](README-en.md) · [Español](README-es.md) · [Português](README-pt.md) · [हिन्दी](README-hi.md)
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-3366CC?style=flat-square&labelColor=2B3245)](LICENSE)
 [![npm](https://img.shields.io/npm/v/dsh-plugin-ready?style=flat-square&labelColor=2B3245&color=CB3837)](https://www.npmjs.com/package/dsh-plugin-ready)

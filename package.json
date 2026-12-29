@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-ready",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "description": "Static preflight for DeepSeek Harness plugin packages.",
   "license": "Apache-2.0",
   "type": "module",
@@ -15,10 +15,10 @@
     "src",
     "LICENSE",
     "README.md",
-    "README.en.md",
-    "README.es.md",
-    "README.pt.md",
-    "README.hi.md",
+    "README-en.md",
+    "README-es.md",
+    "README-pt.md",
+    "README-hi.md",
     "docs/assets/*",
     "CHANGELOG.md"
   ],

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## 0.2.9 - 2026-12-29
+
+- feat(check): extend R26 to flag removed `session/page` RPC usage, `ChatSnapshot.legacy`, and dependencies on public npm `cordis` (use vendored `@deepseek-ai/cordis` 4.3.0).
+- chore: canonicalize the README language filenames to `README-<lang>.md` and update package files/links.
+
 ## 0.2.8 - 2026-12-27
 
 - Compatibility: support DeepSeek Harness `0.4.0-rc.1` and Node `>=24.9.0 <25 || >=26.13.1`.

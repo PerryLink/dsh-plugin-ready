@@ -273,6 +273,8 @@ export function check(dir) {
   walkSrc(path.join(target, 'src'))
   let legacyMsgSource = false
   let legacyAgentLoopCreate = false
+  let legacySessionPage = false
+  let legacyChatSnapshot = false
   for (const file of scanQueue) {
     let text = ''
     try { text = fs.readFileSync(file, 'utf8') } catch { continue }
@@ -284,12 +286,28 @@ export function check(dir) {
     if (/\bAgentLoop\.create\s*\(/u.test(text)) {
       legacyAgentLoopCreate = true
     }
+    if (/['"]session\/page['"]/u.test(text)) {
+      legacySessionPage = true
+    }
+    if (/\b(?:ChatSnapshot\.legacy|ChatSnapshotLegacy)\b/u.test(text)) {
+      legacyChatSnapshot = true
+    }
+  }
+  const allDeps = { ...(pkg.dependencies || {}), ...(pkg.peerDependencies || {}), ...(pkg.devDependencies || {}) }
+  if (Object.prototype.hasOwnProperty.call(allDeps, 'cordis')) {
+    r26Notes.push('public npm "cordis" dependency detected (stops at 4.0.0-rc.16 and lacks ctx.reflect.provide); use vendored "@deepseek-ai/cordis" (4.3.0 in DSH 0.4.0-rc.1)')
   }
   if (legacyMsgSource) {
     r26Notes.push("MessageSourceMap augments '@deepseek-ai/dsh-llm' without '@deepseek-ai/dsh-llm/types' (moved in DSH 0.4.0-rc.1)")
   }
   if (legacyAgentLoopCreate) {
     r26Notes.push('AgentLoop.create() was removed in DSH 0.4.0-alpha.2+; migrate to ctx.agents.create()')
+  }
+  if (legacySessionPage) {
+    r26Notes.push('session/page RPC was removed in DSH 0.4.0; migrate to sessionSearch or current session APIs')
+  }
+  if (legacyChatSnapshot) {
+    r26Notes.push('ChatSnapshot.legacy was removed in DSH 0.4.0; migrate to current ChatSnapshot')
   }
   if (r26Notes.length > 0) add(checks, 'R26', 'warn', r26Notes.join('; '))
   else add(checks, 'R26', 'pass', 'no DSH 0.4.0-rc.1 breaking-API regressions detected')
