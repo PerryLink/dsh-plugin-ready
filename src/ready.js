@@ -298,7 +298,7 @@ export function check(dir) {
     if (/\bisBailed\b/u.test(text)) {
       r26Notes.push('0.4.1-alpha.1 preview: isBailed removed from @deepseek-ai/cordis (use !isNullable from @deepseek-ai/cosmokit)')
     }
-    if (/(?<!clipboard)\.(?:writeText|writeBytes)\s*\([^,\n]+,[^,\n]+(?:\)|,\s*(?!\{)[^,\n)]+)/u.test(text)) {
+    if (/(?<!clipboard)\.(?:writeText|writeBytes)\s*\([^,\n]+,[^,\n]+(?:\)|,\s*(?!\s*\{)[^,\n)]+)/u.test(text)) {
       r26Notes.push('0.4.1-alpha.1 preview: writeText/writeBytes require 3rd arg FsWriteOptions { createMode }')
     }
     if (/presets\/cordis\.patch\.yml/u.test(text)) {
