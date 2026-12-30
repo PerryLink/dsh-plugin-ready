@@ -308,7 +308,7 @@ export function check(dir) {
       r26Notes.push('0.4.1-alpha.1 preview: ctx.assertActive() renamed to ctx.assertLive() in Cordis 4.3.0')
     }
     if (/\bAbortSignal\.any\s*\(\s*\[[^\]]*(?:fiber|exec\.signal|timeoutSignal)/u.test(text)) {
-      r26Notes.push('0.4.1-alpha.1 hygiene: AbortSignal.any() on long-lived fiber/caller signals leaks listeners under PTC loops; use a scoped AbortController with finally cleanup')
+      r26Notes.push('0.4.1-alpha.1 hygiene: AbortSignal.any on long-lived fiber/caller signals leaks listeners under PTC loops; use a scoped AbortController with finally cleanup')
     }
     if (/\bisConcurrencySafe\s*:\s*async\b/u.test(text)) {
       r26Notes.push('0.4.1-alpha.1 PTC: isConcurrencySafe must be a synchronous pure function returning boolean (async degrades to exclusive)')
