@@ -304,6 +304,18 @@ export function check(dir) {
     if (/presets\/cordis\.patch\.yml/u.test(text)) {
       r26Notes.push('0.4.1-alpha.1 preview: presets/cordis.patch.yml removed (use presets/ptc.patch.yml)')
     }
+    if (/\.assertActive\s*\(/u.test(text)) {
+      r26Notes.push('0.4.1-alpha.1 preview: ctx.assertActive() renamed to ctx.assertLive() in Cordis 4.3.0')
+    }
+    if (/\bAbortSignal\.any\s*\(\s*\[[^\]]*(?:fiber|exec\.signal|timeoutSignal)/u.test(text)) {
+      r26Notes.push('0.4.1-alpha.1 hygiene: AbortSignal.any() on long-lived fiber/caller signals leaks listeners under PTC loops; use a scoped AbortController with finally cleanup')
+    }
+    if (/\bisConcurrencySafe\s*:\s*async\b/u.test(text)) {
+      r26Notes.push('0.4.1-alpha.1 PTC: isConcurrencySafe must be a synchronous pure function returning boolean (async degrades to exclusive)')
+    }
+    if (/\bdefaultModel\s*:\s*['"](?:automatic|auxiliary)['"]/u.test(text)) {
+      r26Notes.push('0.4.1-alpha.1 safety (#16784): AuxiliaryModel.bindSlot defaultModel should be "primary" to avoid silent deepseek-flash routing')
+    }
   }
   const allDeps = { ...(pkg.dependencies || {}), ...(pkg.peerDependencies || {}), ...(pkg.devDependencies || {}) }
   if (Object.prototype.hasOwnProperty.call(allDeps, 'cordis')) {
@@ -324,6 +336,20 @@ export function check(dir) {
   const dedupR26 = [...new Set(r26Notes)]
   if (dedupR26.length > 0) add(checks, 'R26', 'warn', dedupR26.join('; '))
   else add(checks, 'R26', 'pass', 'no DSH 0.4.0-rc.1 / 0.4.1-alpha.1 breaking-API regressions detected')
+
+  // R27: DSH 0.4.1-alpha.1 manifest & security floor (closed <0.4.1-0, Node 24.22.3+, pnpm release-age hygiene)
+  const r27Notes = []
+  if (typeof engineRange === 'string' && /<0\.4\.1(?!-0)\b/.test(engineRange)) {
+    r27Notes.push(`engines.dsh (${engineRange}) uses unclosed <0.4.1; use <0.4.1-0 so prerelease 0.4.1-alpha.1 is properly gated`)
+  }
+  if (typeof pkg.engines?.node === 'string' && /(?:>=24\.9\.0|\^22\.|>=22\.|>=20\b|>=18\b)/.test(pkg.engines.node)) {
+    r27Notes.push(`engines.node (${pkg.engines.node}) should raise floor to ^24.22.3 || >=26.13.1 for DSH 0.4.1-alpha.1`)
+  }
+  if (pkg.pnpm?.minimumReleaseAgeExclude !== undefined) {
+    r27Notes.push('package.json#pnpm.minimumReleaseAgeExclude must not be set on individual plugins')
+  }
+  if (r27Notes.length > 0) add(checks, 'R27', 'warn', r27Notes.join('; '))
+  else add(checks, 'R27', 'pass', 'DSH 0.4.1-alpha.1 engines and pnpm release-age floor are clean')
 
   return report(target, checks, pkg)
 }
@@ -354,12 +380,12 @@ function report(target, checks, pkg) {
 export function runHost(dir) {
   const isWin = process.platform === 'win32'
   const which = isWin ? 'where' : 'which'
-  const probe = spawnSync(which, ['dsh-clinic'], { encoding: 'utf8', timeout: 3000 })
+  const probe = spawnSync(which, ['dsh-clinic'], { encoding: 'utf8', timeout: 3000, windowsHide: true })
   if (probe.status !== 0) {
     return { status: 'blocked', reason: 'dsh-clinic is not installed; npm i -g dsh-clinic', command: null, groups: null }
   }
   const command = ['dsh-clinic', '--repo', dir, '--no-smoke', '--only', 'X', '--json', '-']
-  const run = spawnSync(command[0], command.slice(1), { encoding: 'utf8', timeout: 60_000, shell: isWin })
+  const run = spawnSync(command[0], command.slice(1), { encoding: 'utf8', timeout: 60_000, shell: isWin, windowsHide: true })
   let json = null
   try { json = JSON.parse(run.stdout) } catch {}
   const groups = json?.groups?.X ?? null

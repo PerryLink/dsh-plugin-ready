@@ -18,7 +18,7 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-3366CC?style=flat-square&labelColor=2B3245)](LICENSE)
 [![npm](https://img.shields.io/npm/v/dsh-plugin-ready?style=flat-square&labelColor=2B3245&color=CB3837)](https://www.npmjs.com/package/dsh-plugin-ready)
 [![CI](https://img.shields.io/github/actions/workflow/status/PerryLink/dsh-plugin-ready/test.yml?branch=main&label=CI&style=flat-square&labelColor=2B3245)](https://github.com/PerryLink/dsh-plugin-ready/actions/workflows/test.yml)
-[![Node](https://img.shields.io/badge/node-%3E%3D24.9.0-339933?style=flat-square&labelColor=2B3245)](https://nodejs.org/)
+[![Node](https://img.shields.io/badge/node-%5E24.22.3%20%7C%7C%20%3E%3D26.13.1-339933?style=flat-square&labelColor=2B3245)](https://nodejs.org/)
 
 [![Stars](https://img.shields.io/github/stars/PerryLink/dsh-plugin-ready?style=flat-square&labelColor=2B3245)](https://github.com/PerryLink/dsh-plugin-ready/stargazers)
 [![npm downloads](https://img.shields.io/npm/dm/dsh-plugin-ready?style=flat-square&labelColor=2B3245&color=CB3837)](https://www.npmjs.com/package/dsh-plugin-ready)
@@ -61,7 +61,7 @@ npx dsh-plugin-ready .
 
 *本仓库真实运行的动图回放（2026-11-21）。*
 
-1. **安装**（Node ≥24.9.0；零运行时依赖）：
+1. **安装**（Node `^24.22.3 || >=26.13.1`；零运行时依赖；已对齐 DSH `0.4.0-rc.1` 与 `0.4.1-alpha.1`）：
 
    ```sh
    npm i -g dsh-plugin-ready   # 全局安装，提供 dsh-ready
@@ -235,7 +235,7 @@ dsh-ready <dir> ──▶ package.json ──▶ R1–R18 ──▶ static: pass
 ## 开发
 
 ```sh
-npm install                          # 无运行时依赖；Node >=24.9.0
+npm install                          # 无运行时依赖；Node ^24.22.3 || >=26.13.1
 npm test                             # node --test test/*.test.js
 node bin/dsh-ready.js . --json       # 直接跑本仓 CLI
 python scripts/gen-readme-assets.py  # 重出 hero webp 与结构图 SVG（Python + Pillow）
